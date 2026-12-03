@@ -10,25 +10,7 @@ import { mysqlRepository } from '../backend/repository.js';
 import { createEmailVerification } from '../backend/email-verification.js';
 import { emptyDocument } from '../frontend/js/editor/model.js';
 
-function client(origin) {
-  let cookie;
-  let token;
-  return async (path, options = {}) => {
-    const { method = 'GET', body, csrf = true, requestOrigin = origin } = options;
-    const headers = { Origin: requestOrigin };
-    if (cookie) headers.Cookie = cookie;
-    if (csrf && token) headers['X-CSRF-Token'] = token;
-    if (body) headers['Content-Type'] = 'application/json';
-    const response = await fetch(origin + path, {
-      method, headers, body: body ? JSON.stringify(body) : undefined, redirect: 'manual'
-    });
-    const setCookie = response.headers.get('set-cookie');
-    if (setCookie) cookie = setCookie.split(';', 1)[0];
-    const data = response.headers.get('content-type')?.includes('application/json') ? await response.json() : null;
-    if (data?.token) token = data.token;
-    return { status: response.status, data, headers: response.headers };
-  };
-}
+import { client } from './support/http-client.js';
 
 test('API, sesiones persistentes y control de versiones con MySQL', {
   skip: process.env.ACTIUML_TEST_MYSQL !== '1' && 'Activa ACTIUML_TEST_MYSQL=1 con una base de pruebas.'

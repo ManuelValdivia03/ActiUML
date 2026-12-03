@@ -27,7 +27,12 @@ Para producción, sirve la app detrás de HTTPS, establece `NODE_ENV=production`
 
 ## Actualizar una instalación existente
 
-Después de `git pull` y `npm ci`, detén la aplicación y ejecuta `database/migrations/001_email_verification.sql` en MySQL Workbench con una cuenta administradora. La migración establece la fecha de verificación para las cuentas existentes. Al repetirla, las cuentas nuevas que sigan pendientes conservan ese estado. Para una instalación nueva basta con `database/schema.sql`.
+Detén la aplicación antes de ejecutar `git pull` y `npm ci`. Con una cuenta administradora en MySQL Workbench, aplica las migraciones en orden antes de reiniciar:
+
+1. `database/migrations/001_email_verification.sql` si aún no instalaste la verificación de correo. Las cuentas anteriores quedan verificadas.
+2. `database/migrations/002_account_codes.sql` para habilitar la recuperación y los cambios de perfil. Los códigos de registro pendientes se conservan.
+
+Para una instalación nueva basta con `database/schema.sql`.
 
 ## Configurar Gmail
 
@@ -35,7 +40,13 @@ Después de `git pull` y `npm ci`, detén la aplicación y ejecuta `database/mig
 2. Agrega al archivo local `.env` el correo remitente en `GMAIL_USER` y la contraseña de aplicación en `GMAIL_APP_PASSWORD`. Mantén ese archivo fuera de Git.
 3. Reinicia ActiUML y registra una cuenta para comprobar la recepción. El servidor envía el código a través de `smtp.gmail.com:465` con TLS.
 
-El código vence en diez minutos y admite cinco intentos. Se puede reenviar después de un minuto, con un máximo de cinco envíos por hora por cuenta. Una cuenta pendiente puede volver a iniciar sesión para retomar la verificación. Las cuentas migradas pueden entrar directamente.
+El código vence en diez minutos y admite cinco intentos. Puedes reenviarlo después de un minuto, con un máximo de cinco envíos por hora para cada operación de una cuenta. Una cuenta pendiente puede volver a iniciar sesión para retomar la verificación. Las cuentas migradas pueden entrar directamente.
+
+## Recuperar contraseña y editar el perfil
+
+- Desde el inicio de sesión, elige **¿Olvidaste tu contraseña?**. Solicita un código usando el correo de tu cuenta. Ingresa el código y confirma la contraseña nueva. Luego vuelve a iniciar sesión.
+- Desde **Mis diagramas**, abre **Mi perfil**. Elige **Cambiar nombre** o **Cambiar contraseña** y solicita el código correspondiente. Introduce el código para guardar el cambio.
+- Si cambias la contraseña, las sesiones anteriores pierden acceso. Desde **Mi perfil**, la sesión con la que confirmaste el cambio se renueva para que puedas seguir trabajando.
 
 ## Editor
 
@@ -59,4 +70,4 @@ $env:ACTIUML_TEST_MYSQL = '1'
 node --env-file=.env.test --test
 ```
 
-El flujo de API comprueba el registro con verificación de correo, los reenvíos, la regeneración y destrucción de sesión, CSRF, permisos por propietario, guardado, conflictos concurrentes, búsqueda, eliminación y reapertura de documentos.
+El flujo de API comprueba el registro con verificación de correo, la recuperación, los cambios de perfil, los reenvíos, la regeneración y destrucción de sesión, CSRF, permisos por propietario, guardado, conflictos concurrentes, búsqueda, eliminación y reapertura de documentos.
