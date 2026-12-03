@@ -4,12 +4,16 @@ import bcrypt from 'bcrypt';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { emptyDocument } from '../frontend/js/editor/model.js';
-import { HttpError, hasValidContent, readTitle, readCredentials } from './validation.js';
+import { HttpError, hasValidContent, readTitle, readCredentials, readAccountEmail, readAccountPassword } from './validation.js';
+import { changeAccountPassword } from './password.js';
 
 const frontend = fileURLToPath(new URL('../frontend/', import.meta.url));
 const privatePages = fileURLToPath(new URL('./pages/', import.meta.url));
 const pdfModule = fileURLToPath(new URL('../node_modules/jspdf/dist/jspdf.umd.min.js', import.meta.url));
 const cookieName = 'actiuml.sid';
+const invalidReset = () => new HttpError(400, 'El código es incorrecto o ya no está disponible. Solicita uno nuevo si lo necesitas.');
+const resetCooldownSeconds = 60;
+const publicUser = ({ id, name, email }) => ({ id, name, email });
 const missingDiagram = () => new HttpError(404, 'Diagrama no encontrado.');
 const dummyHash = bcrypt.hashSync(randomBytes(32).toString('hex'), 12);
 const sessionCall = (req, method) => new Promise((resolve, reject) => {
@@ -53,11 +57,19 @@ export function createApp({ repository, verification, store, secret, secure = fa
     cookie: { ...cookie, maxAge: 8 * 60 * 60 * 1000 }
   }));
 
-  function requireUser(req, res, next) {
-    if (!req.session.user) return next(new HttpError(401, 'Inicia sesión para continuar.'));
-    if (req.get('X-ActiUML-User') && req.get('X-ActiUML-User') !== String(req.session.user.id)) {
+  async function activeUser(req) {
+    const user = req.session.user;
+    if (!user) return null;
+    return repository.findSessionUser(user.id, user.authVersion ?? 1);
+  }
+
+  async function requireUser(req, res, next) {
+    const user = await activeUser(req);
+    if (!user) return next(new HttpError(401, 'Inicia sesión para continuar.'));
+    if (req.get('X-ActiUML-User') && req.get('X-ActiUML-User') !== String(user.id)) {
       return next(new HttpError(401, 'La cuenta activa cambió. Vuelve a iniciar sesión.'));
     }
+    req.account = user;
     next();
   }
 
@@ -82,14 +94,14 @@ export function createApp({ repository, verification, store, secret, secure = fa
 
   async function establishSession(req, key, user) {
     await sessionCall(req, 'regenerate');
-    req.session[key] = { id: user.id, name: user.name, email: user.email };
+    req.session[key] = { ...publicUser(user), authVersion: user.authVersion };
     req.session.csrf = randomBytes(32).toString('hex');
     await sessionCall(req, 'save');
   }
 
   async function authenticate(req, res, user) {
     await establishSession(req, 'user', user);
-    res.json({ user: req.session.user, token: req.session.csrf });
+    res.json({ user: publicUser(user), token: req.session.csrf });
   }
 
   async function beginVerification(req, res, user, status) {
@@ -137,7 +149,46 @@ export function createApp({ repository, verification, store, secret, secure = fa
     await authenticate(req, res, user);
   });
 
-  app.get('/api/auth/me', requireUser, (req, res) => res.json({ user: req.session.user }));
+  app.get('/api/auth/password-reset', (req, res) => {
+    const { email = null, requestedAt = 0 } = req.session.passwordReset ?? {};
+    const retryAfter = Math.max(0, Math.ceil((requestedAt - Date.now()) / 1000) + resetCooldownSeconds);
+    res.json({ email, retryAfter });
+  });
+
+  app.post('/api/auth/password-reset/request', authLimiter, async (req, res) => {
+    const email = readAccountEmail(req.body?.email);
+    req.session.passwordReset = { email, requestedAt: Date.now() };
+    await sessionCall(req, 'save');
+    res.status(202).json({ email, retryAfter: resetCooldownSeconds });
+    void (async () => {
+      const user = await repository.findUser(email);
+      if (user) await verification.requestCode(user.id, { purpose: 'reset-password' });
+    })().catch(error => console.error('Error al solicitar recuperación de ActiUML:', error.code ?? error.name));
+  });
+
+  app.post('/api/auth/password-reset/confirm', authLimiter, async (req, res) => {
+    const email = readAccountEmail(req.body?.email);
+    const password = readAccountPassword(req.body);
+    if (req.session.passwordReset?.email !== email) throw invalidReset();
+    const user = await repository.findUser(email);
+    if (!user) throw invalidReset();
+    try {
+      await verification.confirmCode(user.id, req.body?.code, { purpose: 'reset-password' },
+        (conn, account) => changeAccountPassword(conn, account, password));
+    } catch (error) {
+      if (error instanceof HttpError && [400, 401, 429].includes(error.status)) throw invalidReset();
+      throw error;
+    }
+    if (req.session.user && req.session.user.id !== user.id) {
+      delete req.session.passwordReset;
+      await sessionCall(req, 'save');
+      return res.status(204).end();
+    }
+    await sessionCall(req, 'destroy');
+    res.clearCookie(cookieName, cookie).status(204).end();
+  });
+
+  app.get('/api/auth/me', requireUser, (req, res) => res.json({ user: publicUser(req.account) }));
   app.post('/api/auth/logout', requireUser, async (req, res) => {
     await sessionCall(req, 'destroy');
     res.clearCookie(cookieName, cookie).status(204).end();
@@ -150,7 +201,7 @@ export function createApp({ repository, verification, store, secret, secure = fa
     if (req.query.q !== undefined && (typeof req.query.q !== 'string' || req.query.q.length > 120)) {
       throw new HttpError(400, 'La búsqueda admite hasta 120 caracteres.');
     }
-    const items = await repository.listDiagrams(req.session.user.id, req.query.q?.trim() ?? '');
+    const items = await repository.listDiagrams(req.account.id, req.query.q?.trim() ?? '');
     res.json({ diagrams: items });
   });
 
@@ -158,11 +209,11 @@ export function createApp({ repository, verification, store, secret, secure = fa
     const title = readTitle(req.body?.title);
     const content = req.body?.content === undefined ? emptyDocument() : req.body.content;
     if (!hasValidContent(content)) throw new HttpError(400, 'El contenido del diagrama es inválido.');
-    res.status(201).json(await repository.createDiagram(req.session.user.id, title, content));
+    res.status(201).json(await repository.createDiagram(req.account.id, title, content));
   });
 
   diagrams.get('/:id', async (req, res) => {
-    const diagram = await repository.getDiagram(req.session.user.id, req.params.id);
+    const diagram = await repository.getDiagram(req.account.id, req.params.id);
     if (!diagram) throw missingDiagram();
     res.json(diagram);
   });
@@ -178,7 +229,7 @@ export function createApp({ repository, verification, store, secret, secure = fa
       if (!hasValidContent(content)) throw new HttpError(400, 'El contenido del diagrama es inválido.');
       patch.content = content;
     }
-    const owner = req.session.user.id;
+    const owner = req.account.id;
     const id = req.params.id;
     if (await repository.updateDiagram(owner, id, version, patch)) {
       return res.json({ id, version: version + 1 });
@@ -189,22 +240,22 @@ export function createApp({ repository, verification, store, secret, secure = fa
   });
 
   diagrams.delete('/:id', async (req, res) => {
-    if (!await repository.deleteDiagram(req.session.user.id, req.params.id)) throw missingDiagram();
+    if (!await repository.deleteDiagram(req.account.id, req.params.id)) throw missingDiagram();
     res.status(204).end();
   });
 
   app.use('/api/diagrams', diagrams);
   app.use('/api', (req, res) => res.status(404).json({ message: 'Ruta no encontrada.' }));
   for (const page of ['dashboard', 'editor']) {
-    app.get(['/' + page, '/' + page + '.html'], (req, res) => {
+    app.get(['/' + page, '/' + page + '.html'], async (req, res) => {
       res.set('Cache-Control', 'no-store');
-      if (!req.session.user) return res.redirect('/');
+      if (!await activeUser(req)) return res.redirect('/');
       res.sendFile(page + '.html', { root: privatePages });
     });
   }
-  app.get(['/verify', '/verify.html'], (req, res) => {
+  app.get(['/verify', '/verify.html'], async (req, res) => {
     res.set('Cache-Control', 'no-store');
-    if (req.session.user) return res.redirect('/dashboard');
+    if (await activeUser(req)) return res.redirect('/dashboard');
     if (!req.session.pendingUser) return res.redirect('/');
     res.sendFile('verify.html', { root: privatePages });
   });

@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 
 const diagramColumns = 'id, title, content, version, created_at AS createdAt, updated_at AS updatedAt';
-const userColumns = 'CAST(id AS CHAR) AS id, name, email';
+const userColumns = 'CAST(id AS CHAR) AS id, name, email, auth_version AS authVersion';
 const unpack = row => row && ({ ...row, content: typeof row.content === 'string' ? JSON.parse(row.content) : row.content });
 
 export function mysqlRepository(pool) {
@@ -14,6 +14,13 @@ export function mysqlRepository(pool) {
     async findUser(email) {
       const [rows] = await pool.execute('SELECT ' + userColumns + ', password_hash AS hash, email_verified_at IS NOT NULL AS verified FROM users WHERE email = ?', [email]);
       return rows[0];
+    },
+    async findSessionUser(id, version) {
+      const [[user]] = await pool.execute(
+        'SELECT ' + userColumns + ' FROM users WHERE id = ? AND auth_version = ? AND email_verified_at IS NOT NULL',
+        [id, version]
+      );
+      return user;
     },
     async listDiagrams(owner, query) {
       const [rows] = await pool.execute(

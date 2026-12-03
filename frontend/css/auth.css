@@ -54,3 +54,5 @@
   min-height: 52px; width: min(235px, 100%);
 }
 .verify-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 15px; font-size: .875rem; }
+
+.recovery-back { margin-top: 16px; }
