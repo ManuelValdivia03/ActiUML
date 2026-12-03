@@ -1,0 +1,25 @@
+.auth-page { min-height: 100dvh; display: grid; place-items: center; padding: 30px; background: #edf2fa; }
+.auth-layout { display: grid; grid-template-columns: minmax(0, 1.14fr) minmax(0, 1fr); width: min(920px, 100%); min-height: 535px; border-radius: 16px; overflow: hidden; background: white; box-shadow: 0 20px 65px #203f721a; }
+.auth-intro {
+  display: flex; flex-direction: column; padding: 36px;
+  background: radial-gradient(circle at 70% 18%, #3f5b8e 0, transparent 60%), #203959;
+  color: #fff;
+}
+.auth-intro .brand-mark { background: #ffffff26; }
+.intro-content { margin: auto 0; padding: 26px 0; }
+.intro-diagram { display: block; width: min(96%, 335px); margin: 0 auto 24px; }
+.intro-content h2 { font-size: clamp(1.35rem, 3vw, 2.15rem); max-width: 340px; line-height: 1.1; }
+.intro-content p { color: #d8e3f6; margin-top: 12px; line-height: 1.55; }
+.auth-form { align-self: center; padding: 38px clamp(24px, 5vw, 51px); }
+.auth-form h1 { font-size: 2rem; margin-bottom: 6px; }
+.auth-form form { display: grid; gap: 9px; margin: 25px 0; }
+.auth-form form label:not(:first-child), .auth-form form > .primary { margin-top: 7px; }
+.password-field { display: flex; gap: 5px; }
+.password-field input { flex: 1; }
+.password-field button { min-width: 77px; font-size: .8rem; }
+.mobile-brand { display: none; }
+@media (max-width: 700px) {
+  .auth-layout { grid-template-columns: minmax(0, 1fr); min-height: auto; max-width: 460px; }
+  .auth-intro { display: none; }
+  .mobile-brand { display: inline-flex; margin-bottom: 23px; }
+}

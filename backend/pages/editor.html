@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Editor de actividades · ActiUML</title>
+  <link rel="stylesheet" href="/css/base.css"><link rel="stylesheet" href="/css/editor.css">
+  <script type="module" src="/js/editor/editor.js"></script>
+</head>
+<body class="editor-page">
+  <header class="editor-header">
+    <div class="breadcrumbs">
+      <a class="brand" href="/dashboard"><span class="brand-mark">◇</span> ActiUML</a>
+      <a id="dashboard-link" class="back-link" href="/dashboard">Mis diagramas</a>
+      <h1 id="document-title">Editor de actividades</h1>
+    </div>
+    <div class="header-actions">
+      <span class="save-state" id="save-state" role="status">Cargando…</span>
+      <button id="save" type="button" class="primary" disabled>Guardar</button>
+      <details class="export-menu" id="export-menu">
+        <summary>Exportar</summary>
+        <div aria-label="Formatos de exportación">
+          <button type="button" data-export="svg" disabled>SVG</button>
+          <button type="button" data-export="png" disabled>PNG</button>
+          <button type="button" data-export="pdf" disabled>PDF</button>
+        </div>
+      </details>
+    </div>
+  </header>
+  <main id="workspace" class="workspace" hidden>
+    <nav class="toolbar" aria-label="Herramientas del editor">
+      <div class="tool-group" aria-label="Modo">
+        <button type="button" id="toggle-palette" aria-controls="palette" aria-expanded="true">Elementos</button>
+        <button type="button" data-mode="select" aria-pressed="true">Seleccionar</button>
+        <button type="button" data-mode="controlFlow" aria-pressed="false">Conectar</button>
+        <button type="button" data-mode="pan" aria-pressed="false">Desplazar</button>
+      </div>
+      <div class="tool-group">
+        <button type="button" id="undo" title="Deshacer (Ctrl+Z)" disabled>Deshacer</button>
+        <button type="button" id="redo" title="Rehacer (Ctrl+Mayús+Z)" disabled>Rehacer</button>
+        <button type="button" id="grid" aria-pressed="true">Cuadrícula</button>
+        <button type="button" id="snap" aria-pressed="true">Ajustar a cuadrícula</button>
+      </div>
+      <div class="tool-group zoom-tools">
+        <button type="button" id="zoom-out" aria-label="Alejar">−</button>
+        <button type="button" id="zoom-reset" aria-label="Restablecer vista">100%</button>
+        <button type="button" id="zoom-in" aria-label="Acercar">+</button>
+        <button type="button" id="toggle-properties" aria-controls="properties" aria-expanded="true">Propiedades</button>
+      </div>
+    </nav>
+    <div class="banner" id="notice" role="alert" hidden>
+      <span id="notice-text"></span>
+      <button type="button" id="resolve-conflict" hidden>Resolver conflicto</button>
+      <button type="button" id="dismiss-notice" aria-label="Cerrar aviso">×</button>
+    </div>
+    <div class="editor-layout">
+      <aside id="palette" class="palette" aria-label="Elementos UML">
+        <h2>Elementos UML</h2>
+        <div id="node-tools" class="tool-list"></div>
+        <h3>Flujos</h3>
+        <div class="tool-list">
+          <button type="button" data-mode="controlFlow" aria-pressed="false"><span aria-hidden="true">→</span> Flujo de control</button>
+          <button type="button" data-mode="objectFlow" aria-pressed="false"><span aria-hidden="true">→</span> Flujo de objeto</button>
+        </div>
+        <h3>Particiones</h3>
+        <div class="tool-list">
+          <button type="button" data-insert="vertical" aria-pressed="false"><span aria-hidden="true">◫</span> Carril vertical</button>
+          <button type="button" data-insert="horizontal" aria-pressed="false"><span aria-hidden="true">⊟</span> Carril horizontal</button>
+        </div>
+      </aside>
+      <section class="canvas-wrap" aria-label="Lienzo">
+        <svg id="canvas" xmlns="http://www.w3.org/2000/svg" role="group" aria-label="Lienzo de actividades UML" aria-describedby="hint" tabindex="0">
+          <defs><pattern id="editor-grid" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="#b9c8dd"/></pattern></defs>
+          <rect id="grid-plane" width="100%" height="100%" fill="url(#editor-grid)" pointer-events="none"/>
+          <g id="scene"></g>
+        </svg>
+        <div id="empty-canvas" class="canvas-empty" aria-hidden="true"><span>◇</span><strong>Lienzo vacío</strong><p>Elige un elemento UML y colócalo aquí.</p></div>
+      </section>
+      <aside id="properties" class="properties" aria-label="Propiedades del elemento">
+        <h2>Propiedades</h2>
+        <p id="property-empty" class="muted">Selecciona un elemento para editarlo.</p>
+        <div id="property-fields"></div>
+        <details class="validation" id="validation"><summary>Validación UML <span id="warning-count">0</span></summary><ul id="warnings"></ul></details>
+      </aside>
+    </div>
+    <footer class="status-bar">
+      <span id="connection-status">En línea</span>
+      <span id="hint" aria-live="polite">Selecciona un elemento o añádelo desde el panel.</span>
+      <button id="footer-warnings" type="button">0 advertencias</button>
+      <span id="zoom-status">100%</span>
+    </footer>
+  </main>
+  <p id="page-error" class="error page-error" role="alert"></p>
+  <dialog id="text-dialog">
+    <form id="text-form">
+      <h2>Editar texto</h2>
+      <label>Texto<textarea name="text" rows="3" maxlength="200"></textarea></label>
+      <div class="dialog-actions"><button type="button" id="cancel-text">Cancelar</button><button class="primary">Aplicar</button></div>
+    </form>
+  </dialog>
+  <dialog id="conflict-dialog">
+    <form method="dialog">
+      <h2>Conflicto de versiones</h2>
+      <p>Hay cambios más recientes en el servidor. Puedes guardar este borrador en un diagrama separado o usar la versión del servidor y descartar el borrador.</p>
+      <div class="dialog-actions">
+        <button value="cancel">Volver al editor</button>
+        <button value="server" class="danger">Cargar del servidor</button>
+        <button value="copy" class="primary">Guardar como copia</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>

@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mis diagramas · ActiUML</title>
+  <link rel="stylesheet" href="/css/base.css"><link rel="stylesheet" href="/css/dashboard.css">
+  <script type="module" src="/js/dashboard.js"></script>
+</head>
+<body>
+  <header class="site-header"><div class="header-width">
+    <a class="brand" href="/dashboard"><span class="brand-mark">◇</span> ActiUML</a>
+    <div class="account"><span id="account-name"></span><button id="logout" type="button">Cerrar sesión</button></div>
+  </div></header>
+  <main class="dashboard">
+    <div class="heading-row">
+      <div><h1>Mis diagramas</h1><p class="muted">Crea y organiza tus diagramas de actividades UML.</p></div>
+      <button id="new-diagram" class="primary" type="button" disabled><span aria-hidden="true">＋</span> Nuevo diagrama</button>
+    </div>
+    <div class="search-row">
+      <label class="visually-hidden" for="search">Buscar por título</label><input id="search" type="search" maxlength="120" placeholder="Buscar por título…" disabled>
+      <span id="count" class="muted"></span>
+    </div>
+    <p id="dashboard-error" class="error" role="alert"></p>
+    <section id="cards" class="cards" aria-label="Diagramas guardados"></section>
+    <section id="empty" class="empty" aria-live="polite"><span class="empty-icon" aria-hidden="true">◇</span><h2 id="empty-title">Cargando diagramas…</h2><p id="empty-text" class="muted"></p></section>
+  </main>
+  <dialog id="diagram-dialog">
+    <form id="diagram-form">
+      <h2 id="dialog-title"></h2>
+      <p id="dialog-description" class="muted"></p>
+      <label id="title-label">Título<input name="title" maxlength="120" required></label>
+      <p id="dialog-error" class="error" role="alert"></p>
+      <div class="dialog-actions"><button type="button" id="cancel-dialog">Cancelar</button><button type="submit" id="confirm-dialog" class="primary">Guardar</button></div>
+    </form>
+  </dialog>
+  <dialog id="logout-dialog">
+    <form method="dialog">
+      <h2>Borradores pendientes</h2>
+      <p>Hay cambios locales pendientes. Abre el diagrama para sincronizarlo o descarta los borradores antes de cerrar sesión.</p>
+      <div class="dialog-actions"><button value="cancel">Volver</button><button class="danger" value="discard">Descartar y salir</button></div>
+    </form>
+  </dialog>
+</body>
+</html>

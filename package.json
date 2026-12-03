@@ -1,0 +1,16 @@
+{
+  "name": "actiuml",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {"node": ">=22"},
+  "scripts": {"start":"node --env-file-if-exists=.env backend/server.js","test":"node --test"},
+  "dependencies": {
+    "bcrypt": "6.0.0",
+    "express": "5.2.1",
+    "express-mysql-session": "3.0.3",
+    "express-session": "1.19.0",
+    "jspdf": "4.2.1",
+    "mysql2": "3.20.0"
+  }
+}
