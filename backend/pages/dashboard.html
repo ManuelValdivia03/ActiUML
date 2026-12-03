@@ -8,7 +8,7 @@
 </head>
 <body>
   <header class="site-header"><div class="header-width">
-    <a class="brand" href="/dashboard"><span class="brand-mark">◇</span> ActiUML</a>
+    <a class="brand" href="/dashboard"><span class="brand-mark" aria-hidden="true">◇</span> ActiUML</a>
     <div class="account"><span id="account-name"></span><button id="logout" type="button">Cerrar sesión</button></div>
   </div></header>
   <main class="dashboard">
@@ -17,8 +17,8 @@
       <button id="new-diagram" class="primary" type="button" disabled><span aria-hidden="true">＋</span> Nuevo diagrama</button>
     </div>
     <div class="search-row">
-      <label class="visually-hidden" for="search">Buscar por título</label><input id="search" type="search" maxlength="120" placeholder="Buscar por título…" disabled>
-      <span id="count" class="muted"></span>
+      <label class="search-field">Buscar por título<input id="search" type="search" maxlength="120" placeholder="Escribe el título del diagrama" disabled></label>
+      <span id="count" class="muted" role="status"></span>
     </div>
     <p id="dashboard-error" class="error" role="alert"></p>
     <section id="cards" class="cards" aria-label="Diagramas guardados"></section>

@@ -10,14 +10,14 @@ export function svgElement(name, attrs = {}, value) {
 
 export function svgText(x, y, value, attrs = {}) {
   return svgElement('text', {
-    x, y, fill: ink, 'font-family': 'system-ui, sans-serif', 'font-size': 13,
+    x, y, fill: ink, 'font-family': 'system-ui, sans-serif', 'font-size': 14,
     'dominant-baseline': 'central', ...attrs
   }, value);
 }
 
 function textLines(text, width, height) {
   const limit = Math.max(2, Math.floor((width - 14) / 9));
-  const rows = Math.max(1, Math.floor((height - 8) / 15));
+  const rows = Math.max(1, Math.floor((height - 8) / 16));
   const lines = [];
   for (const paragraph of text.split('\n')) {
     let line = '';
@@ -59,7 +59,7 @@ export function drawNode(group, node) {
   group.append(svgElement('rect', { x, y, width, height, rx: type === 'action' ? 12 : 0, ...style, fill: bar ? control : style.fill }));
   if (!bar) {
     const lines = textLines(node.text, width, height);
-    lines.forEach((line, i) => group.append(svgText(cx, cy + (i - (lines.length - 1) / 2) * 15, line, { 'text-anchor': 'middle' })));
+    lines.forEach((line, i) => group.append(svgText(cx, cy + (i - (lines.length - 1) / 2) * 16, line, { 'text-anchor': 'middle' })));
   }
 }
 

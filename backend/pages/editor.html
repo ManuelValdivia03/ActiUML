@@ -9,7 +9,7 @@
 <body class="editor-page">
   <header class="editor-header">
     <div class="breadcrumbs">
-      <a class="brand" href="/dashboard"><span class="brand-mark">◇</span> ActiUML</a>
+      <a class="brand" href="/dashboard"><span class="brand-mark" aria-hidden="true">◇</span> ActiUML</a>
       <a id="dashboard-link" class="back-link" href="/dashboard">Mis diagramas</a>
       <h1 id="document-title">Editor de actividades</h1>
     </div>
@@ -69,7 +69,7 @@
       </aside>
       <section class="canvas-wrap" aria-label="Lienzo">
         <svg id="canvas" xmlns="http://www.w3.org/2000/svg" role="group" aria-label="Lienzo de actividades UML" aria-describedby="hint" tabindex="0">
-          <defs><pattern id="editor-grid" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="#b9c8dd"/></pattern></defs>
+          <defs><pattern id="editor-grid" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1.15" fill="#a0aecb"/></pattern></defs>
           <rect id="grid-plane" width="100%" height="100%" fill="url(#editor-grid)" pointer-events="none"/>
           <g id="scene"></g>
         </svg>
