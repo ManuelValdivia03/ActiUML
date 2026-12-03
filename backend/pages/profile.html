@@ -13,7 +13,7 @@
   </div></header>
   <main class="dashboard profile">
     <div class="heading-row">
-      <div><h1>Mi perfil</h1><p class="muted">Confirma cada cambio con un código enviado a tu correo.</p></div>
+      <div><h1>Mi perfil</h1><p class="muted">Actualiza tu nombre o contraseña. Para cambiar la contraseña, te enviaremos un código por correo.</p></div>
       <div class="profile-email">
         <span>Correo de la cuenta</span>
         <strong id="profile-email">Cargando…</strong>
@@ -27,13 +27,9 @@
           <label>Nombre
             <input name="name" autocomplete="name" maxlength="100" required>
           </label>
-          <button type="button" data-send>Enviar código para cambiar nombre</button>
           <p class="profile-status" role="status"></p>
-          <label data-code-field hidden>Código para cambiar nombre
-            <input name="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required disabled>
-          </label>
           <p class="error" role="alert"></p>
-          <button class="primary" type="submit" hidden>Guardar nombre</button>
+          <button class="primary" type="submit">Guardar nombre</button>
         </form>
       </section>
       <section class="profile-card" aria-labelledby="password-title">

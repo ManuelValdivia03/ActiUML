@@ -1,10 +1,36 @@
 import { api } from './client.js';
 
-function setupForm(form, user) {
-  const action = form.dataset.action;
-  const isName = action === 'name';
-  const label = isName ? 'nombre' : 'contraseña';
-  const path = '/auth/profile/' + action;
+function showError(error, box) {
+  if (error.status === 401) return location.replace('/');
+  box.textContent = Object.values(error.fields ?? {}).join(' ') || error.message;
+}
+
+function setupNameForm(form, user) {
+  const name = form.elements.name;
+  const submit = form.querySelector('[type="submit"]');
+  const status = form.querySelector('.profile-status');
+  const errorBox = form.querySelector('.error');
+  name.value = user.name;
+
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (submit.disabled) return;
+    submit.disabled = name.readOnly = true;
+    status.textContent = errorBox.textContent = '';
+    try {
+      const result = await api('/auth/profile/name', {
+        method: 'PATCH', body: { name: name.value }, userId: user.id
+      });
+      name.value = result.user.name;
+      status.dataset.state = 'saved';
+      status.textContent = 'Nombre actualizado.';
+    } catch (error) { showError(error, errorBox); }
+    finally { submit.disabled = name.readOnly = false; }
+  });
+}
+
+function setupPasswordForm(form, user) {
+  const path = '/auth/profile/password';
   const send = form.querySelector('[data-send]');
   const codeField = form.querySelector('[data-code-field]');
   const submit = form.querySelector('[type="submit"]');
@@ -16,13 +42,6 @@ function setupForm(form, user) {
   let busy = false;
   let sent = false;
 
-  if (isName) form.elements.name.value = user.name;
-
-  function showError(error) {
-    if (error.status === 401) return location.replace('/');
-    errorBox.textContent = Object.values(error.fields ?? {}).join(' ') || error.message;
-  }
-
   function updateControls() {
     const wait = Math.max(0, Math.ceil((retryAt - Date.now()) / 1000));
     const expired = sent && expiresAt <= Date.now();
@@ -31,7 +50,7 @@ function setupForm(form, user) {
       status.dataset.state = 'failed';
       status.textContent = 'El código venció. Solicita uno nuevo.';
     }
-    send.textContent = wait ? 'Reenviar en ' + wait + ' s' : 'Enviar código para cambiar ' + label;
+    send.textContent = wait ? 'Reenviar en ' + wait + ' s' : 'Enviar código para cambiar contraseña';
     send.disabled = busy || wait > 0;
     codeField.hidden = submit.hidden = !sent;
     code.disabled = busy || !sent;
@@ -53,7 +72,7 @@ function setupForm(form, user) {
         ? 'Ingresa el código enviado a ' + result.email + '.'
         : 'No hay un código activo. Solicita otro cuando el botón esté disponible.';
       code.value = '';
-    } catch (error) { showError(error); }
+    } catch (error) { showError(error, errorBox); }
     finally {
       busy = false;
       updateControls();
@@ -69,14 +88,13 @@ function setupForm(form, user) {
     busy = true;
     updateControls();
     try {
-      const result = await api(path + '/confirm', { method: 'POST', body, userId: user.id });
+      await api(path + '/confirm', { method: 'POST', body, userId: user.id });
       form.reset();
-      if (isName) form.elements.name.value = result.user.name;
       sent = false;
       status.dataset.state = 'saved';
-      status.textContent = isName ? 'Nombre actualizado.' : 'Contraseña actualizada. Se cerraron las otras sesiones.';
+      status.textContent = 'Contraseña actualizada. Se cerraron las otras sesiones.';
     } catch (error) {
-      showError(error);
+      showError(error, errorBox);
       if (error.status === 429) sent = false;
     } finally {
       busy = false;
@@ -94,7 +112,8 @@ function setupForm(form, user) {
 try {
   const { user } = await api('/auth/me');
   document.querySelector('#profile-email').textContent = user.email;
-  for (const form of document.querySelectorAll('[data-action]')) setupForm(form, user);
+  setupNameForm(document.querySelector('[data-action="name"]'), user);
+  setupPasswordForm(document.querySelector('[data-action="password"]'), user);
   document.querySelector('#profile-forms').hidden = false;
 } catch (error) {
   if (error.status === 401) location.replace('/');

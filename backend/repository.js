@@ -22,6 +22,12 @@ export function mysqlRepository(pool) {
       );
       return user;
     },
+    async updateName(id, authVersion, name) {
+      const [result] = await pool.execute(
+        'UPDATE users SET name = ? WHERE id = ? AND auth_version = ?', [name, id, authVersion]
+      );
+      return result.affectedRows === 1;
+    },
     async listDiagrams(owner, query) {
       const [rows] = await pool.execute(
         'SELECT ' + diagramColumns + ' FROM diagrams WHERE user_id = ? AND LOCATE(?, title) > 0 ORDER BY updated_at DESC, id',

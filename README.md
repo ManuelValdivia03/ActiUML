@@ -45,7 +45,7 @@ El código vence en diez minutos y admite cinco intentos. Puedes reenviarlo desp
 ## Recuperar contraseña y editar el perfil
 
 - Desde el inicio de sesión, elige **¿Olvidaste tu contraseña?**. Solicita un código usando el correo de tu cuenta. Ingresa el código y confirma la contraseña nueva. Luego vuelve a iniciar sesión.
-- Desde **Mis diagramas**, abre **Mi perfil**. Elige **Cambiar nombre** o **Cambiar contraseña** y solicita el código correspondiente. Introduce el código para guardar el cambio.
+- Desde **Mis diagramas**, abre **Mi perfil**. En **Cambiar nombre** puedes guardar directamente. En **Cambiar contraseña**, solicita un código por correo e introdúcelo para guardar el cambio.
 - Si cambias la contraseña, las sesiones anteriores pierden acceso. Desde **Mi perfil**, la sesión con la que confirmaste el cambio se renueva para que puedas seguir trabajando.
 
 ## Editor

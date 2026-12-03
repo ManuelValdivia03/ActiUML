@@ -13,7 +13,6 @@ const pdfModule = fileURLToPath(new URL('../node_modules/jspdf/dist/jspdf.umd.mi
 const cookieName = 'actiuml.sid';
 const invalidReset = () => new HttpError(400, 'El código es incorrecto o ya no está disponible. Solicita uno nuevo si lo necesitas.');
 const resetCooldownSeconds = 60;
-const profilePurposes = { name: 'profile-name', password: 'profile-password' };
 const publicUser = ({ id, name, email }) => ({ id, name, email });
 const missingDiagram = () => new HttpError(404, 'Diagrama no encontrado.');
 const dummyHash = bcrypt.hashSync(randomBytes(32).toString('hex'), 12);
@@ -195,27 +194,26 @@ export function createApp({ repository, verification, store, secret, secure = fa
     res.clearCookie(cookieName, cookie).status(204).end();
   });
 
-  function profileScope(req) {
-    const action = req.params.action;
-    if (!Object.hasOwn(profilePurposes, action)) throw new HttpError(404, 'Cambio de perfil no encontrado.');
-    return { purpose: profilePurposes[action], expectedVersion: req.account.authVersion };
-  }
-
-  app.post('/api/auth/profile/:action/code', requireUser, authLimiter, async (req, res) => {
-    res.json(await verification.requestCode(req.account.id, profileScope(req)));
+  app.patch('/api/auth/profile/name', requireUser, async (req, res) => {
+    const name = readAccountName(req.body?.name);
+    const { account } = req;
+    if (!await repository.updateName(account.id, account.authVersion, name)) {
+      throw new HttpError(401, 'Vuelve a iniciar sesión para continuar.');
+    }
+    res.json({ user: publicUser({ ...account, name }) });
   });
 
-  app.post('/api/auth/profile/:action/confirm', requireUser, authLimiter, async (req, res) => {
-    const scope = profileScope(req);
+  function passwordScope(account) {
+    return { purpose: 'profile-password', expectedVersion: account.authVersion };
+  }
+
+  app.post('/api/auth/profile/password/code', requireUser, authLimiter, async (req, res) => {
+    res.json(await verification.requestCode(req.account.id, passwordScope(req.account)));
+  });
+
+  app.post('/api/auth/profile/password/confirm', requireUser, authLimiter, async (req, res) => {
     const { body, account } = req;
-    if (req.params.action === 'name') {
-      const name = readAccountName(body?.name);
-      const updated = await verification.confirmCode(account.id, body?.code, scope, async (conn, user) => {
-        await conn.execute('UPDATE users SET name = ? WHERE id = ?', [name, user.id]);
-        return { ...user, name };
-      });
-      return res.json({ user: publicUser(updated) });
-    }
+    const scope = passwordScope(account);
     const password = readAccountPassword(body);
     const updated = await verification.confirmCode(account.id, body?.code, scope,
       (conn, user) => changeAccountPassword(conn, user, password, scope.purpose));

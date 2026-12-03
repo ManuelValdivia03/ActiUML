@@ -4,7 +4,6 @@ import { canSendEmail } from './validation.js';
 const messages = {
   registration: ['Tu código de verificación de ActiUML', 'confirmar el correo de tu cuenta'],
   'reset-password': ['Recupera tu contraseña de ActiUML', 'restablecer tu contraseña'],
-  'profile-name': ['Confirma el cambio de nombre en ActiUML', 'cambiar el nombre de tu perfil'],
   'profile-password': ['Confirma el cambio de contraseña en ActiUML', 'cambiar tu contraseña desde el perfil']
 };
 

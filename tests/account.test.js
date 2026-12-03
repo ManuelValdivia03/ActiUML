@@ -80,7 +80,7 @@ test('recuperación, perfil, códigos por operación y revocación de sesiones e
   for (const actor of [owner, oldSession, recovery, unknown]) await actor(auth + '/csrf');
 
   assert.equal((await recovery('/profile')).status, 302);
-  assert.equal((await recovery(auth + '/profile/name/code', post())).status, 401);
+  assert.equal((await recovery(auth + '/profile/name', { method: 'PATCH', body: { name: 'Sin sesión' } })).status, 401);
   for (const actor of [owner, oldSession]) {
     assert.equal((await actor(auth + '/login', post({ email, password: firstPassword }))).status, 200);
   }
@@ -88,18 +88,20 @@ test('recuperación, perfil, códigos por operación y revocación de sesiones e
 
   const nameRoute = auth + '/profile/name';
   const passwordRoute = auth + '/profile/password';
-  assert.equal((await owner(nameRoute + '/confirm', post({ name: 'Sin confirmación' }))).status, 400);
-  assert.equal((await owner(nameRoute + '/code', post())).data.delivery, 'sent');
+  const rename = name => ({ method: 'PATCH', body: { name } });
+  assert.equal((await owner(nameRoute, rename('   '))).status, 400);
+  assert.equal((await owner(nameRoute, { ...rename('Sin permiso'), csrf: false })).status, 403);
+  assert.equal((await owner(nameRoute, rename(' Nombre actualizado '))).data.user.name, 'Nombre actualizado');
+  assert.equal((await owner(nameRoute, rename('Nombre actualizado'))).status, 200);
+  assert.equal((await oldSession(auth + '/me')).data.user.name, 'Nombre actualizado');
+  assert.equal((await owner(nameRoute + '/code', post())).status, 404);
+  assert.equal(sentCodes.size, 0);
+
   assert.equal((await owner(passwordRoute + '/code', post())).data.delivery, 'sent');
-  const nameCode = sentCodes.get(mail(email, 'profile-name'));
   const passwordCode = sentCodes.get(mail(email, 'profile-password'));
   const passwordInput = { password: secondPassword, confirmation: secondPassword };
-  if (nameCode !== passwordCode) {
-    assert.equal((await owner(passwordRoute + '/confirm', post({ ...passwordInput, code: nameCode }))).status, 400);
-  }
-  assert.equal((await owner(nameRoute + '/confirm', post({ name: 'Nombre confirmado', code: nameCode }))).status, 200);
-  assert.equal((await oldSession(auth + '/me')).data.user.name, 'Nombre confirmado');
-  assert.equal((await owner(nameRoute + '/confirm', post({ name: 'Segundo nombre', code: nameCode }))).status, 400);
+  const incorrectProfileCode = passwordCode === '000000' ? '000001' : '000000';
+  assert.equal((await owner(passwordRoute + '/confirm', post({ ...passwordInput, code: incorrectProfileCode }))).status, 400);
   assert.equal((await owner(passwordRoute + '/confirm', post({ ...passwordInput, code: passwordCode }))).status, 200);
   assert.equal((await owner(auth + '/me')).status, 200);
   assert.equal((await oldSession(auth + '/me')).status, 401);
