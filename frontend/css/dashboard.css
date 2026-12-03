@@ -7,8 +7,8 @@
 .site-header :focus-visible { outline-color: #e0e7ff; }
 .account { display: flex; align-items: center; gap: 14px; font-size: .94rem; }
 #account-name { color: var(--night-text); overflow-wrap: anywhere; }
-#logout { color: #fff; border-color: #8996c2; background: #2c385e; font-size: .875rem; }
-#logout:hover:not(:disabled) { background: #3b4876; }
+#logout, .account-link { color: #fff; border-color: #8996c2; background: #2c385e; font-size: .875rem; }
+#logout:hover:not(:disabled), .account-link:hover { background: #3b4876; border-color: #a6b1d4; }
 .dashboard { max-width: 1320px; margin: auto; padding: clamp(22px, 5vw, 52px) clamp(16px, 4vw, 35px); }
 .heading-row {
   display: flex; justify-content: space-between; align-items: center; gap: 16px 22px; flex-wrap: wrap;
@@ -56,5 +56,5 @@
 #dashboard-error { margin-bottom: 13px; padding: 10px 12px; border-radius: 9px; background: var(--error-bg); }
 @media (max-width: 480px) {
   .account { gap: 8px; }
-  #account-name { font-size: .85rem; }
+  #account-name { display: none; }
 }

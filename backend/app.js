@@ -4,7 +4,7 @@ import bcrypt from 'bcrypt';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { emptyDocument } from '../frontend/js/editor/model.js';
-import { HttpError, hasValidContent, readTitle, readCredentials, readAccountEmail, readAccountPassword } from './validation.js';
+import { HttpError, hasValidContent, readTitle, readCredentials, readAccountEmail, readAccountPassword, readAccountName } from './validation.js';
 import { changeAccountPassword } from './password.js';
 
 const frontend = fileURLToPath(new URL('../frontend/', import.meta.url));
@@ -13,6 +13,7 @@ const pdfModule = fileURLToPath(new URL('../node_modules/jspdf/dist/jspdf.umd.mi
 const cookieName = 'actiuml.sid';
 const invalidReset = () => new HttpError(400, 'El código es incorrecto o ya no está disponible. Solicita uno nuevo si lo necesitas.');
 const resetCooldownSeconds = 60;
+const profilePurposes = { name: 'profile-name', password: 'profile-password' };
 const publicUser = ({ id, name, email }) => ({ id, name, email });
 const missingDiagram = () => new HttpError(404, 'Diagrama no encontrado.');
 const dummyHash = bcrypt.hashSync(randomBytes(32).toString('hex'), 12);
@@ -174,7 +175,7 @@ export function createApp({ repository, verification, store, secret, secure = fa
     if (!user) throw invalidReset();
     try {
       await verification.confirmCode(user.id, req.body?.code, { purpose: 'reset-password' },
-        (conn, account) => changeAccountPassword(conn, account, password));
+        (conn, account) => changeAccountPassword(conn, account, password, 'reset-password'));
     } catch (error) {
       if (error instanceof HttpError && [400, 401, 429].includes(error.status)) throw invalidReset();
       throw error;
@@ -192,6 +193,33 @@ export function createApp({ repository, verification, store, secret, secure = fa
   app.post('/api/auth/logout', requireUser, async (req, res) => {
     await sessionCall(req, 'destroy');
     res.clearCookie(cookieName, cookie).status(204).end();
+  });
+
+  function profileScope(req) {
+    const action = req.params.action;
+    if (!Object.hasOwn(profilePurposes, action)) throw new HttpError(404, 'Cambio de perfil no encontrado.');
+    return { purpose: profilePurposes[action], expectedVersion: req.account.authVersion };
+  }
+
+  app.post('/api/auth/profile/:action/code', requireUser, authLimiter, async (req, res) => {
+    res.json(await verification.requestCode(req.account.id, profileScope(req)));
+  });
+
+  app.post('/api/auth/profile/:action/confirm', requireUser, authLimiter, async (req, res) => {
+    const scope = profileScope(req);
+    const { body, account } = req;
+    if (req.params.action === 'name') {
+      const name = readAccountName(body?.name);
+      const updated = await verification.confirmCode(account.id, body?.code, scope, async (conn, user) => {
+        await conn.execute('UPDATE users SET name = ? WHERE id = ?', [name, user.id]);
+        return { ...user, name };
+      });
+      return res.json({ user: publicUser(updated) });
+    }
+    const password = readAccountPassword(body);
+    const updated = await verification.confirmCode(account.id, body?.code, scope,
+      (conn, user) => changeAccountPassword(conn, user, password, scope.purpose));
+    await authenticate(req, res, updated);
   });
 
   const diagrams = express.Router();
@@ -246,7 +274,7 @@ export function createApp({ repository, verification, store, secret, secure = fa
 
   app.use('/api/diagrams', diagrams);
   app.use('/api', (req, res) => res.status(404).json({ message: 'Ruta no encontrada.' }));
-  for (const page of ['dashboard', 'editor']) {
+  for (const page of ['dashboard', 'editor', 'profile']) {
     app.get(['/' + page, '/' + page + '.html'], async (req, res) => {
       res.set('Cache-Control', 'no-store');
       if (!await activeUser(req)) return res.redirect('/');

@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mi perfil · ActiUML</title>
+  <link rel="stylesheet" href="/css/base.css"><link rel="stylesheet" href="/css/dashboard.css"><link rel="stylesheet" href="/css/profile.css">
+  <script type="module" src="/js/profile.js"></script>
+</head>
+<body>
+  <header class="site-header"><div class="header-width">
+    <a class="brand" href="/dashboard"><span class="brand-mark" aria-hidden="true">◇</span> ActiUML</a>
+    <a class="button account-link" href="/dashboard">Mis diagramas</a>
+  </div></header>
+  <main class="dashboard profile">
+    <div class="heading-row">
+      <div><h1>Mi perfil</h1><p class="muted">Confirma cada cambio con un código enviado a tu correo.</p></div>
+      <div class="profile-email">
+        <span>Correo de la cuenta</span>
+        <strong id="profile-email">Cargando…</strong>
+      </div>
+    </div>
+    <p id="profile-error" class="error" role="alert"></p>
+    <div class="profile-grid" id="profile-forms" hidden>
+      <section class="profile-card" aria-labelledby="name-title">
+        <h2 id="name-title">Cambiar nombre</h2>
+        <form data-action="name">
+          <label>Nombre
+            <input name="name" autocomplete="name" maxlength="100" required>
+          </label>
+          <button type="button" data-send>Enviar código para cambiar nombre</button>
+          <p class="profile-status" role="status"></p>
+          <label data-code-field hidden>Código para cambiar nombre
+            <input name="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required disabled>
+          </label>
+          <p class="error" role="alert"></p>
+          <button class="primary" type="submit" hidden>Guardar nombre</button>
+        </form>
+      </section>
+      <section class="profile-card" aria-labelledby="password-title">
+        <h2 id="password-title">Cambiar contraseña</h2>
+        <form data-action="password">
+          <label>Nueva contraseña
+            <input name="password" type="password" autocomplete="new-password" minlength="8" required>
+          </label>
+          <label>Confirmar nueva contraseña
+            <input name="confirmation" type="password" autocomplete="new-password" minlength="8" required>
+          </label>
+          <button type="button" data-send>Enviar código para cambiar contraseña</button>
+          <p class="profile-status" role="status"></p>
+          <label data-code-field hidden>Código para cambiar contraseña
+            <input name="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required disabled>
+          </label>
+          <p class="error" role="alert"></p>
+          <button class="primary" type="submit" hidden>Guardar contraseña</button>
+        </form>
+      </section>
+    </div>
+  </main>
+</body>
+</html>
