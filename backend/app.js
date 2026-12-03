@@ -35,7 +35,7 @@ function authLimiter(req, res, next) {
 authLimiter.attempts = new Map();
 authLimiter.sweepAt = 0;
 
-export function createApp({ repository, store, secret, secure = false, origin, trustProxy = false }) {
+export function createApp({ repository, verification, store, secret, secure = false, origin, trustProxy = false }) {
   const app = express();
   app.disable('x-powered-by');
   if (trustProxy) app.set('trust proxy', 1);
@@ -80,23 +80,39 @@ export function createApp({ repository, store, secret, secure = false, origin, t
     res.json({ token: req.session.csrf });
   });
 
-  async function authenticate(req, res, user, status) {
+  async function establishSession(req, key, user) {
     await sessionCall(req, 'regenerate');
-    req.session.user = { id: user.id, name: user.name, email: user.email };
+    req.session[key] = { id: user.id, name: user.name, email: user.email };
     req.session.csrf = randomBytes(32).toString('hex');
     await sessionCall(req, 'save');
-    res.status(status).json({ user: req.session.user, token: req.session.csrf });
+  }
+
+  async function authenticate(req, res, user) {
+    await establishSession(req, 'user', user);
+    res.json({ user: req.session.user, token: req.session.csrf });
+  }
+
+  async function beginVerification(req, res, user, status) {
+    await establishSession(req, 'pendingUser', user);
+    const pending = await verification.requestCode(user.id, { reuse: true });
+    res.status(status).json({ pending, token: req.session.csrf });
+  }
+
+  function requirePending(req, res, next) {
+    if (!req.session.pendingUser) return next(new HttpError(401, 'Inicia sesión para confirmar tu correo.'));
+    next();
   }
 
   app.post('/api/auth/register', authLimiter, async (req, res) => {
     const { name, email, password } = readCredentials(req.body, true);
+    let user;
     try {
-      const user = await repository.createUser(name, email, await bcrypt.hash(password, 12));
-      await authenticate(req, res, user, 201);
+      user = await repository.createUser(name, email, await bcrypt.hash(password, 12));
     } catch (error) {
-      if (error.code === 'ER_DUP_ENTRY') throw new HttpError(409, 'El correo ya está registrado.', { email: 'Usa otro correo o inicia sesión.' });
+      if (error.code === 'ER_DUP_ENTRY') throw new HttpError(409, 'El correo ya está registrado.', { email: 'Inicia sesión para continuar con esta cuenta.' });
       throw error;
     }
+    await beginVerification(req, res, user, 201);
   });
 
   app.post('/api/auth/login', authLimiter, async (req, res) => {
@@ -104,7 +120,21 @@ export function createApp({ repository, store, secret, secure = false, origin, t
     const user = await repository.findUser(email);
     const matches = await bcrypt.compare(password, user?.hash ?? dummyHash);
     if (!matches || !user) throw new HttpError(401, 'El correo o la contraseña son incorrectos.');
-    await authenticate(req, res, user, 200);
+    if (!user.verified) return beginVerification(req, res, user, 202);
+    await authenticate(req, res, user);
+  });
+
+  app.get('/api/auth/verification', requirePending, async (req, res) => {
+    res.json(await verification.getStatus(req.session.pendingUser.id));
+  });
+
+  app.post('/api/auth/verification/resend', authLimiter, requirePending, async (req, res) => {
+    res.json(await verification.requestCode(req.session.pendingUser.id));
+  });
+
+  app.post('/api/auth/verification/confirm', authLimiter, requirePending, async (req, res) => {
+    const user = await verification.verify(req.session.pendingUser.id, req.body?.code);
+    await authenticate(req, res, user);
   });
 
   app.get('/api/auth/me', requireUser, (req, res) => res.json({ user: req.session.user }));
@@ -172,6 +202,12 @@ export function createApp({ repository, store, secret, secure = false, origin, t
       res.sendFile(page + '.html', { root: privatePages });
     });
   }
+  app.get(['/verify', '/verify.html'], (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    if (req.session.user) return res.redirect('/dashboard');
+    if (!req.session.pendingUser) return res.redirect('/');
+    res.sendFile('verify.html', { root: privatePages });
+  });
   app.get('/vendor/jspdf.js', (req, res) => res.sendFile(pdfModule));
   app.use(express.static(frontend, { index: 'index.html', redirect: false }));
   app.use((error, req, res, next) => {

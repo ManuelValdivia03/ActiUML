@@ -19,14 +19,16 @@ for (const button of form.querySelectorAll('[data-visibility]')) {
 form.addEventListener('submit', async event => {
   event.preventDefault();
   submit.disabled = true;
+  const label = submit.textContent;
+  submit.textContent = form.dataset.mode === 'register' ? 'Enviando código…' : 'Entrando…';
   message.textContent = '';
   for (const field of form.querySelectorAll('[data-error]')) {
     field.textContent = '';
     form.elements[field.dataset.error].removeAttribute('aria-invalid');
   }
   try {
-    await api('/auth/' + form.dataset.mode, { method: 'POST', body: Object.fromEntries(new FormData(form)) });
-    location.replace('/dashboard');
+    const result = await api('/auth/' + form.dataset.mode, { method: 'POST', body: Object.fromEntries(new FormData(form)) });
+    location.replace(result.pending ? '/verify' : '/dashboard');
   } catch (error) {
     message.textContent = error.message;
     let first;
@@ -40,6 +42,7 @@ form.addEventListener('submit', async event => {
     }
     first?.focus();
   } finally {
+    submit.textContent = label;
     submit.disabled = false;
   }
 });

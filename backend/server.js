@@ -3,6 +3,8 @@ import mysqlSession from 'express-mysql-session';
 import mysql from 'mysql2/promise';
 import { createApp } from './app.js';
 import { mysqlRepository } from './repository.js';
+import { createEmailVerification } from './email-verification.js';
+import { createGmailMailer } from './mailer.js';
 
 const env = process.env;
 const secure = env.NODE_ENV === 'production';
@@ -25,18 +27,23 @@ const pool = mysql.createPool({
 });
 const MySQLStore = mysqlSession(expressSession);
 try {
-  await pool.query('SELECT 1 FROM users LIMIT 1');
+  await pool.query('SELECT email_verified_at FROM users LIMIT 1');
   await pool.query('SELECT 1 FROM diagrams LIMIT 1');
   await pool.query('SELECT 1 FROM sessions LIMIT 1');
+  await pool.query('SELECT 1 FROM email_verifications LIMIT 1');
 } catch (error) {
   await pool.end();
-  throw new Error('No se pudo iniciar MySQL. Revisa .env e importa database/schema.sql. Código: ' + error.code);
+  throw new Error('No se pudo iniciar MySQL. Revisa .env e aplica el esquema o la migración descrita en README.md. Código: ' + error.code);
 }
 
 const store = new MySQLStore({ createDatabaseTable: false, endConnectionOnClose: false }, pool);
 await store.onReady();
+const verification = createEmailVerification({
+  pool, secret: env.SESSION_SECRET,
+  sendCode: createGmailMailer({ user: env.GMAIL_USER, appPassword: env.GMAIL_APP_PASSWORD })
+});
 const app = createApp({
-  repository: mysqlRepository(pool), store, secret: env.SESSION_SECRET,
+  repository: mysqlRepository(pool), verification, store, secret: env.SESSION_SECRET,
   secure, origin: env.APP_ORIGIN, trustProxy: env.TRUST_PROXY === '1'
 });
 const port = Number(env.PORT ?? 3000);

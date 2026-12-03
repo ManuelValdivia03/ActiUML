@@ -7,12 +7,12 @@ const unpack = row => row && ({ ...row, content: typeof row.content === 'string'
 export function mysqlRepository(pool) {
   return {
     async createUser(name, email, hash) {
-      await pool.execute('INSERT INTO users (name, email, password_hash) VALUES (?, ?, ?)', [name, email, hash]);
+      await pool.execute('INSERT INTO users (name, email, password_hash, email_verified_at) VALUES (?, ?, ?, NULL)', [name, email, hash]);
       const [rows] = await pool.execute('SELECT ' + userColumns + ' FROM users WHERE email = ?', [email]);
       return rows[0];
     },
     async findUser(email) {
-      const [rows] = await pool.execute('SELECT ' + userColumns + ', password_hash AS hash FROM users WHERE email = ?', [email]);
+      const [rows] = await pool.execute('SELECT ' + userColumns + ', password_hash AS hash, email_verified_at IS NOT NULL AS verified FROM users WHERE email = ?', [email]);
       return rows[0];
     },
     async listDiagrams(owner, query) {

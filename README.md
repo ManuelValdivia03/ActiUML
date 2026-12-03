@@ -1,6 +1,6 @@
 # ActiUML
 
-Aplicación web en español para crear y guardar diagramas de actividades UML en una cuenta privada. El frontend usa HTML, CSS, JavaScript nativo y SVG. Express sirve las pantallas y la API desde el mismo origen. MySQL guarda usuarios, sesiones y diagramas. IndexedDB conserva temporalmente los cambios pendientes del navegador.
+Aplicación web en español para crear y guardar diagramas de actividades UML en una cuenta privada. El frontend usa HTML, CSS, JavaScript nativo y SVG. Express sirve las pantallas y la API desde el mismo origen. MySQL guarda usuarios, sesiones y diagramas. IndexedDB conserva temporalmente los cambios pendientes del navegador. Las cuentas nuevas confirman su correo con un código de seis dígitos.
 
 ## Instalación local
 
@@ -21,9 +21,21 @@ Necesitas Node.js 22 o posterior, npm y MySQL 8.x.
    node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
    ```
 
-5. Ejecuta `npm start` y abre [http://localhost:3000](http://localhost:3000). Elige **Crea tu cuenta**. Si usas otro puerto en `.env`, abre ese puerto.
+5. Configura Gmail como se indica abajo. Ejecuta `npm start` y abre [http://localhost:3000](http://localhost:3000). Elige **Crea tu cuenta**. Si usas otro puerto en `.env`, abre ese puerto.
 
 Para producción, sirve la app detrás de HTTPS, establece `NODE_ENV=production` y define `APP_ORIGIN` con el origen HTTPS. Si hay exactamente un proxy inverso de confianza, configura `TRUST_PROXY=1`. La dirección predeterminada de escucha es `127.0.0.1`.
+
+## Actualizar una instalación existente
+
+Después de `git pull` y `npm ci`, detén la aplicación y ejecuta `database/migrations/001_email_verification.sql` en MySQL Workbench con una cuenta administradora. La migración establece la fecha de verificación para las cuentas existentes. Al repetirla, las cuentas nuevas que sigan pendientes conservan ese estado. Para una instalación nueva basta con `database/schema.sql`.
+
+## Configurar Gmail
+
+1. En la cuenta de Google que enviará los mensajes, activa la verificación en dos pasos y crea una [contraseña de aplicación](https://myaccount.google.com/apppasswords) para ActiUML.
+2. Agrega al archivo local `.env` el correo remitente en `GMAIL_USER` y la contraseña de aplicación en `GMAIL_APP_PASSWORD`. Mantén ese archivo fuera de Git.
+3. Reinicia ActiUML y registra una cuenta para comprobar la recepción. El servidor envía el código a través de `smtp.gmail.com:465` con TLS.
+
+El código vence en diez minutos y admite cinco intentos. Se puede reenviar después de un minuto, con un máximo de cinco envíos por hora por cuenta. Una cuenta pendiente puede volver a iniciar sesión para retomar la verificación. Las cuentas migradas pueden entrar directamente.
 
 ## Editor
 
@@ -47,4 +59,4 @@ $env:ACTIUML_TEST_MYSQL = '1'
 node --env-file=.env.test --test
 ```
 
-El flujo de API comprueba el registro, la regeneración y destrucción de sesión, CSRF, permisos por propietario, guardado, conflictos concurrentes, búsqueda, eliminación y reapertura de documentos.
+El flujo de API comprueba el registro con verificación de correo, los reenvíos, la regeneración y destrucción de sesión, CSRF, permisos por propietario, guardado, conflictos concurrentes, búsqueda, eliminación y reapertura de documentos.

@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Confirma tu correo · ActiUML</title>
+  <link rel="stylesheet" href="/css/base.css"><link rel="stylesheet" href="/css/auth.css">
+  <script type="module" src="/js/verify.js"></script>
+</head>
+<body class="auth-page">
+  <main class="auth-form verify-card">
+    <a class="brand" href="/"><span class="brand-mark" aria-hidden="true">◇</span> ActiUML</a>
+    <h1>Confirma tu correo</h1>
+    <p id="verification-recipient" class="muted"></p>
+    <p id="verification-status" role="status">Consultando el estado del código…</p>
+    <form id="code-form">
+      <label for="code">Código de seis dígitos</label>
+      <input id="code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code"
+        maxlength="6" minlength="6" pattern="[0-9]{6}" required aria-describedby="code-error">
+      <small id="code-error" data-error="code"></small>
+      <p class="error" role="alert" id="auth-error"></p>
+      <button class="primary" id="confirm-code" type="submit" disabled>Confirmar correo</button>
+    </form>
+    <div class="verify-actions">
+      <button type="button" id="resend-code" disabled>Reenviar código</button>
+      <a href="/">Volver al inicio de sesión</a>
+    </div>
+  </main>
+</body>
+</html>

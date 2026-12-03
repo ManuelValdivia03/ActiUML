@@ -57,6 +57,7 @@ export function readCredentials(body, register) {
   const password = raw.password;
   const fields = {};
   if (!string(email, 254) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) fields.email = 'Escribe un correo válido.';
+  if (register && /[<>,;:"()\[\]\\]/.test(email)) fields.email = 'Escribe un correo válido.';
   if (typeof password !== 'string' || [...password].length < 8 || Buffer.byteLength(password) > 72) {
     fields.password = 'Usa al menos 8 caracteres y un máximo de 72 bytes UTF-8.';
   }
