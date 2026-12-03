@@ -27,13 +27,13 @@ const pool = mysql.createPool({
 });
 const MySQLStore = mysqlSession(expressSession);
 try {
-  await pool.query('SELECT email_verified_at FROM users LIMIT 1');
+  await pool.query('SELECT email_verified_at, auth_version FROM users LIMIT 1');
   await pool.query('SELECT 1 FROM diagrams LIMIT 1');
   await pool.query('SELECT 1 FROM sessions LIMIT 1');
-  await pool.query('SELECT 1 FROM email_verifications LIMIT 1');
+  await pool.query('SELECT purpose FROM email_verifications LIMIT 1');
 } catch (error) {
   await pool.end();
-  throw new Error('No se pudo iniciar MySQL. Revisa .env e aplica el esquema o la migración descrita en README.md. Código: ' + error.code);
+  throw new Error('No se pudo iniciar MySQL. Revisa .env y aplica el esquema o la migración descrita en README.md. Código: ' + error.code);
 }
 
 const store = new MySQLStore({ createDatabaseTable: false, endConnectionOnClose: false }, pool);

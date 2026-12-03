@@ -7,6 +7,7 @@ CREATE TABLE IF NOT EXISTS users (
   email VARCHAR(254) NOT NULL UNIQUE,
   password_hash VARCHAR(255) NOT NULL,
   email_verified_at DATETIME(3) NULL DEFAULT NULL,
+  auth_version INT UNSIGNED NOT NULL DEFAULT 1,
   created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
   updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3)
 ) ENGINE=InnoDB;
@@ -30,7 +31,8 @@ CREATE TABLE IF NOT EXISTS sessions (
 ) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS email_verifications (
-  user_id BIGINT UNSIGNED PRIMARY KEY,
+  user_id BIGINT UNSIGNED NOT NULL,
+  purpose ENUM('registration', 'reset-password', 'profile-name', 'profile-password') NOT NULL DEFAULT 'registration',
   code_hash BINARY(32) NOT NULL,
   expires_at DATETIME(3) NOT NULL,
   retry_at DATETIME(3) NOT NULL,
@@ -38,5 +40,6 @@ CREATE TABLE IF NOT EXISTS email_verifications (
   sends_in_window TINYINT UNSIGNED NOT NULL,
   attempts_left TINYINT UNSIGNED NOT NULL,
   delivery ENUM('sending', 'sent', 'failed') NOT NULL,
+  PRIMARY KEY (user_id, purpose),
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;

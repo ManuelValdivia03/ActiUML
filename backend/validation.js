@@ -50,19 +50,55 @@ export function readTitle(value) {
   return value.trim();
 }
 
-export function readCredentials(body, register) {
-  const raw = record(body) ? body : {};
-  const email = typeof raw.email === 'string' ? raw.email.trim().toLowerCase() : '';
-  const name = typeof raw.name === 'string' ? raw.name.trim() : '';
-  const password = raw.password;
-  const fields = {};
-  if (!string(email, 254) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) fields.email = 'Escribe un correo válido.';
-  if (register && /[<>,;:"()\[\]\\]/.test(email)) fields.email = 'Escribe un correo válido.';
+const normalized = value => typeof value === 'string' ? value.trim() : '';
+const hasEmailFormat = email => string(email, 254) && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+export const canSendEmail = email => hasEmailFormat(email) && !/[\u0000-\u001f\u007f<>,;:"()\[\]\\]/.test(email);
+
+function fieldError(fields) {
+  if (Object.keys(fields).length) throw new HttpError(400, 'Revisa los campos indicados.', fields);
+}
+
+function checkPassword(password, confirmation, fields, requireConfirmation) {
   if (typeof password !== 'string' || [...password].length < 8 || Buffer.byteLength(password) > 72) {
     fields.password = 'Usa al menos 8 caracteres y un máximo de 72 bytes UTF-8.';
   }
-  if (register && (!name || !string(name, 100))) fields.name = 'Escribe un nombre de hasta 100 caracteres.';
-  if (register && password !== raw.confirmation) fields.confirmation = 'Las contraseñas deben coincidir.';
-  if (Object.keys(fields).length) throw new HttpError(400, 'Revisa los campos indicados.', fields);
+  if (requireConfirmation && password !== confirmation) fields.confirmation = 'Las contraseñas deben coincidir.';
+}
+
+function checkName(name, fields) {
+  if (!name || !string(name, 100)) fields.name = 'Escribe un nombre de hasta 100 caracteres.';
+}
+
+export function readAccountEmail(value) {
+  const email = normalized(value).toLowerCase();
+  if (!canSendEmail(email)) fieldError({ email: 'Escribe un correo válido.' });
+  return email;
+}
+
+export function readAccountPassword(body) {
+  const fields = {};
+  checkPassword(body?.password, body?.confirmation, fields, true);
+  fieldError(fields);
+  return body.password;
+}
+
+export function readAccountName(value) {
+  const name = normalized(value);
+  const fields = {};
+  checkName(name, fields);
+  fieldError(fields);
+  return name;
+}
+
+export function readCredentials(body, register) {
+  const raw = record(body) ? body : {};
+  const email = normalized(raw.email).toLowerCase();
+  const name = normalized(raw.name);
+  const password = raw.password;
+  const fields = {};
+  if (!(register ? canSendEmail(email) : hasEmailFormat(email))) fields.email = 'Escribe un correo válido.';
+  checkPassword(password, raw.confirmation, fields, register);
+  if (register) checkName(name, fields);
+  fieldError(fields);
   return { email, name, password };
 }
