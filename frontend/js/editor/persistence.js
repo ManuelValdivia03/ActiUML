@@ -1,16 +1,6 @@
 import { api, diagramPath } from '../client.js';
 import { deleteDraft, saveDraft } from '../drafts.js';
-
-function sameContent(a, b) {
-  function ordered(value) {
-    if (Array.isArray(value)) return value.map(ordered);
-    if (value && typeof value === 'object') {
-      return Object.fromEntries(Object.keys(value).sort().map(key => [key, ordered(value[key])]));
-    }
-    return value;
-  }
-  return JSON.stringify(ordered(a)) === JSON.stringify(ordered(b));
-}
+import { sameContent } from './model.js';
 
 export class Persistence {
   revision = 0;

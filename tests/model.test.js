@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { emptyDocument, partitionAt, removeElement, warnings } from '../frontend/js/editor/model.js';
+import { emptyDocument, partitionAt, removeElement, sameContent, warnings } from '../frontend/js/editor/model.js';
 import { edgeGeometry } from '../frontend/js/editor/connections.js';
 import { History } from '../frontend/js/editor/history.js';
 import { hasValidContent, readCredentials } from '../backend/validation.js';
@@ -74,4 +74,13 @@ test('normaliza correo y verifica límites de bcrypt en bytes', () => {
   assert.equal(user.email, 'ada@example.com');
   assert.equal(user.name, 'Ada');
   assert.throws(() => readCredentials({ ...credentials, password: 'ñ'.repeat(37) }, false), { status: 400 });
+});
+
+test('reconoce un borrador ya guardado aunque MySQL redondee coordenadas', () => {
+  const local = emptyDocument();
+  local.viewport.x = -96.69999999999993;
+  const persisted = { ...local, viewport: { zoom: 1, x: -96.69999999999992, y: 0 } };
+  assert.equal(sameContent(local, persisted), true);
+  assert.equal(sameContent(local, { ...persisted, viewport: { ...persisted.viewport, y: 1 } }), false);
+  assert.equal(sameContent(local, { ...persisted, settings: { ...persisted.settings, grid: false } }), false);
 });

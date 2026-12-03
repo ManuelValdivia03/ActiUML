@@ -63,3 +63,15 @@ export function partitionAt(model, node) {
   return [...model.partitions].reverse().find(p =>
     x >= p.x && x <= p.x + p.width && y >= p.y && y <= p.y + p.height)?.id ?? null;
 }
+
+export function sameContent(a, b) {
+  if (a === b) return true;
+  if (typeof a === 'number' && typeof b === 'number') {
+    // JSON numbers can round slightly when MySQL converts them back to text.
+    return Math.abs(a - b) <= Number.EPSILON * Math.max(1, Math.abs(a), Math.abs(b));
+  }
+  if (!a || !b || typeof a !== 'object' || typeof b !== 'object' || Array.isArray(a) !== Array.isArray(b)) return false;
+  const keys = Object.keys(a);
+  return keys.length === Object.keys(b).length
+    && keys.every(key => Object.hasOwn(b, key) && sameContent(a[key], b[key]));
+}
